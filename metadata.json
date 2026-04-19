@@ -1,0 +1,12 @@
+{
+  "name": "Remix: Bio-Sync",
+  "description": "Next-gen medical health companion featuring Neural Identity, Biometric Tracking, Smart Metabolic Insights, AI-Synthesized Dietary Protocols, and a Python Synthesis Academy.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "AI Analysis",
+    "Health Tracking",
+    "Data Visualization"
+  ]
+}

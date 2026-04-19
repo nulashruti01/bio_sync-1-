@@ -1,0 +1,68 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Biological entity or medical professional tracked by Bio-Sync",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "doctor"] },
+        "doctorId": { "type": "string", "description": "UID of the linked doctor" },
+        "recommendationSource": { "type": "string", "enum": ["AI", "Dataset", "Doctor"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "dietaryType": { "type": "string", "enum": ["Vegetarian", "Non-Vegetarian", "Both"] },
+        "allergies": { "type": "array", "items": { "type": "string" } },
+        "moodExclusions": { "type": "array", "items": { "type": "string" }, "description": "Foods to avoid based on today's mood (e.g. no oily)" },
+        "hrvTarget": { "type": "number" },
+        "stepsTarget": { "type": "number" }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "MedicalRecommendation": {
+      "title": "Medical Recommendation",
+      "description": "Prescribed dietary or lifestyle changes from a doctor",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "doctorId": { "type": "string" },
+        "patientId": { "type": "string" },
+        "content": { "type": "string" },
+        "recommendedFoods": { "type": "array", "items": { "type": "string" } },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["doctorId", "patientId", "content", "timestamp"]
+    },
+    "Log": {
+      "title": "Biometric Log",
+      "description": "Daily physiological snapshot",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "format": "date" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "sleepScore": { "type": "number" },
+        "sleepDurationHours": { "type": "number" },
+        "hrv": { "type": "number" },
+        "steps": { "type": "number" },
+        "dietarySummary": { "type": "string" },
+        "exerciseNotes": { "type": "string" }
+      },
+      "required": ["date", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile and metadata"
+    },
+    "/users/{userId}/logs/{logId}": {
+      "schema": "Log",
+      "description": "Daily biometric logs"
+    },
+    "/recommendations/{recId}": {
+      "schema": "MedicalRecommendation",
+      "description": "Cross-user medical recommendations"
+    }
+  }
+}

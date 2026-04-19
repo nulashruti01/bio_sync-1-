@@ -1,0 +1,97 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Test document path
+    match /test/{docId} {
+      allow read: if true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isDoctor() {
+      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'doctor';
+    }
+
+    function isDoctorFor(patientId) {
+      return isDoctor() && get(/databases/$(database)/documents/users/$(patientId)).data.doctorId == request.auth.uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Entity validation
+    function isValidUser(data) {
+      return data.uid == request.auth.uid &&
+             data.email is string &&
+             data.role in ['user', 'doctor'];
+    }
+
+    function isValidLog(data) {
+      return data.sleepScore is number &&
+             data.hrv is number &&
+             data.steps is number;
+    }
+
+    function isValidRecommendation(data) {
+      return data.doctorId == request.auth.uid &&
+             data.patientId is string &&
+             data.content is string;
+    }
+
+    // Collection matches
+    match /users/{userId} {
+      allow list: if isSignedIn() && (
+        (incoming().role == 'doctor') || 
+        (resource.data.role == 'doctor') ||
+        (getProfile().role == 'doctor' && resource.data.doctorId == request.auth.uid)
+      );
+      allow get: if isOwner(userId) || (getProfile().role == 'doctor' && existing().doctorId == request.auth.uid);
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && 
+                      incoming().uid == userId &&
+                      (existing() == null || (incoming().createdAt == existing().createdAt));
+      
+      match /logs/{logId} {
+        allow list, get: if isOwner(userId) || (getProfile().role == 'doctor' && get(/databases/$(database)/documents/users/$(userId)).data.doctorId == request.auth.uid);
+        allow create: if isOwner(userId) && isValidLog(incoming());
+        allow update: if isOwner(userId) && 
+                        isValidLog(incoming()) &&
+                        incoming().date == existing().date;
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    function getProfile() {
+      let path = /databases/$(database)/documents/users/$(request.auth.uid);
+      return exists(path) ? get(path).data : {"role": "none"};
+    }
+
+    match /recommendations/{recId} {
+      allow list: if isSignedIn() && (resource.data.doctorId == request.auth.uid || resource.data.patientId == request.auth.uid);
+      allow get: if isSignedIn() && (resource.data.doctorId == request.auth.uid || resource.data.patientId == request.auth.uid);
+      allow create: if isDoctor() && isValidRecommendation(incoming());
+      allow update, delete: if isDoctor() && existing().doctorId == request.auth.uid && isValidRecommendation(incoming());
+    }
+  }
+}
